@@ -32,7 +32,7 @@ if base and base != "0" * 40:
         ):
             suite = "tests/test_commands.py"
         if suite != "tests":
-            versions = ["3.11"]
+            versions = [Path(".python-version").read_text().strip()]
 
 print(f"suite={suite}")
 print(f"versions={json.dumps(versions)}")
