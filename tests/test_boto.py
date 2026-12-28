@@ -12,6 +12,9 @@ import boto3
 import pytest
 from botocore.exceptions import ParamValidationError
 from botocore.stub import Stubber
+from pytest_mock import MockerFixture
+
+from mgmt.aws import AwsStorageMgmt
 
 
 def test_boto3_s3() -> None:
@@ -34,4 +37,23 @@ def test_boto3_error() -> None:
     stubber.add_client_error("upload_part_copy")
     stubber.activate()
     with pytest.raises(ParamValidationError):
-        client.upload_part_copy()
+        client.upload_part_copy()  # ty: ignore[missing-argument]
+
+
+def test_download_requires_bucket_before_opening_file(mocker: MockerFixture) -> None:
+    storage = AwsStorageMgmt()
+    storage.bucket = None
+    open_file = mocker.patch("builtins.open")
+    with pytest.raises(ValueError, match="Bucket not configured"):
+        storage.download_standard("example")
+    open_file.assert_not_called()
+
+
+def test_unsupported_storage_class_does_not_restore(mocker: MockerFixture) -> None:
+    storage = AwsStorageMgmt()
+    storage.bucket = "example"
+    restore = mocker.spy(storage, "restore_from_glacier")
+    with Stubber(storage.s3_client) as stubber:
+        stubber.add_response("head_object", {"StorageClass": "STANDARD_IA"})
+        assert storage.download("example") is False
+    restore.assert_not_called()

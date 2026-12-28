@@ -6,7 +6,6 @@ import sys
 import time
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any
 
 import typer
 from rich import box
@@ -436,7 +435,7 @@ def ls(
                 echo(name)
 
 
-def write_config(config: Any) -> None:
+def write_config(config: Config) -> None:
     """Write configuration interactively.
 
     Args:
@@ -450,8 +449,8 @@ def write_config(config: Any) -> None:
     env_vars = {}
     config_dict = config.configs
 
-    for _, val in config.keys_dict.items():
-        key = val.get("name")
+    for val in config.keys_dict.values():
+        key = val["name"]
 
         if config_dict:
             res_default = config_dict.get(key)

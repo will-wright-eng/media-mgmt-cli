@@ -26,6 +26,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 -I .github/scripts/select_tests.py >> "$GITHUB_OUTPUT"
 
+  quality:
+    needs: select
+    if: needs.select.outputs.suite != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: make lint type-check
+
   test:
     needs: select
     if: needs.select.outputs.suite != ''
@@ -47,7 +56,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - uses: astral-sh/setup-uv@v7
       - name: Install dependencies
-        run: uv sync --locked --extra test --no-dev
+        run: uv sync --locked --group test --no-dev
       - name: Verify Python version
         run: |
           actual=$(uv run --no-sync python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
@@ -60,7 +69,7 @@ jobs:
 
   result:
     name: Test result
-    needs: [select, test]
+    needs: [select, quality, test]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -68,11 +77,12 @@ jobs:
         env:
           PLAN: ${{ needs.select.result }}
           SUITE: ${{ needs.select.outputs.suite }}
+          QUALITY: ${{ needs.quality.result }}
           RESULT: ${{ needs.test.result }}
         run: |
           [[ "$PLAN" == success ]]
           if [[ -z "$SUITE" ]]; then
-            [[ "$RESULT" == skipped ]]
+            [[ "$RESULT" == skipped && "$QUALITY" == skipped ]]
           else
-            [[ "$RESULT" == success ]]
+            [[ "$RESULT" == success && "$QUALITY" == success ]]
           fi

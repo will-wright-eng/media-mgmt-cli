@@ -29,17 +29,18 @@ dependencies = [
     "rich>=13.3.5",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    "boto3-stubs[s3]",
+    "codespell>=2.2.5,<3.0.0",
+    "pre-commit>=4",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
 test = [
     "pytest>=9.0.3,<10.0.0",
     "pytest-mock>=3.10.0",
-    "requests-mock[fixture]>=1.10.0,<2.0.0",
-    "types-requests==2.33.0.20261030",
-    "codespell>=2.2.5,<3.0.0",
-]
-dev = [
-    "ruff>=0.1.0",
-    "ty>=0.0.1a26",
 ]
 
 [project.scripts]
@@ -50,35 +51,14 @@ Homepage = "https://github.com/will-wright-eng/media-mgmt-cli"
 Repository = "https://github.com/will-wright-eng/media-mgmt-cli"
 
 [build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.14,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
 
 [tool.ty.environment]
 python-version = "3.10"
-
-[tool.ty.rules]
-# Type checking rules - mapped from mypy settings
-# Note: ty uses different rule names than mypy - only include rules that ty supports
-unused-ignore-comment = "warn"
-redundant-cast = "warn"
-possibly-unresolved-reference = "ignore"  # Global: ignore missing imports
-
-# Module-specific overrides for third-party libraries
-[[tool.ty.overrides]]
-include = [
-    "**/boto3/**",
-    "**/botocore/**",
-    "**/typer/**",
-    "**/rich/**",
-]
-[tool.ty.overrides.rules]
-possibly-unresolved-reference = "ignore"
-
-# Override for test files - pytest is in test dependencies
-[[tool.ty.overrides]]
-include = ["tests/**"]
-[tool.ty.overrides.rules]
-unresolved-import = "ignore"
 
 [tool.pytest.ini_options]
 norecursedirs = ["hooks", "*.egg", ".eggs", "dist", "build", "docs", ".tox", ".git", "__pycache__"]
@@ -88,6 +68,7 @@ doctest_optionflags = ["NUMBER", "NORMALIZE_WHITESPACE", "IGNORE_EXCEPTION_DETAI
 skip = '.git,venv'
 
 [tool.ruff]
+extend-exclude = ["*.md"]
 target-version = "py310"
 line-length = 88
 
@@ -112,8 +93,3 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["mgmt"]
-
-[dependency-groups]
-dev = [
-    "ty>=0.0.1a26",
-]

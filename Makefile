@@ -11,40 +11,35 @@ help: ## list make commands
 
 #* Installation & Setup
 install: ## install dependencies with uv
-	uv sync --extra test --extra dev
+	uv sync --locked
 
-setup: ## complete project setup
-	@echo "Setting up media-mgmt-cli project..."
-	uv sync --extra test --extra dev
-	@echo "✅ Project setup complete!"
+setup: install ## install dependencies and pre-commit hooks
+	uv run --locked pre-commit install
+
+check: lint type-check test ## run all Python checks
 
 test: ## run tests
-	uv sync --locked --extra test
 	@set -e; test_home=$$(mktemp -d); trap 'rm -rf "$$test_home"' EXIT; \
-	uv run --no-sync env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE HOME="$$test_home" \
+	uv run --locked env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE HOME="$$test_home" \
 		AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_EC2_METADATA_DISABLED=true \
 		python -m pytest
 
 test-upload-download: ## run test upload and download
-	uv sync --extra test
-	uv run scripts/test-upload-download.sh
+	uv run --locked scripts/test-upload-download.sh
 
 lint: ## run linting and formatting checks
-	uv sync --extra dev
-	uv run ruff check mgmt/ tests/
-	uv run ruff format --check mgmt/ tests/
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
 
 lint-fix: ## fix linting issues and format code
-	uv sync --extra dev
-	uv run ruff check --fix mgmt/ tests/
-	uv run ruff format mgmt/ tests/
+	uv run --locked ruff check --fix .
+	uv run --locked ruff format .
 
 type-check: ## run type checking with ty
-	uv sync --extra dev
-	uv run ty check mgmt/ tests/
+	uv run --locked ty check
 
 cli: ## show CLI help
-	uv run mgmt --help
+	uv run --locked mgmt --help
 
 check-tag-version: ## check that the most recent git tag matches pyproject.toml version
 	@echo "Checking tag version alignment..."
@@ -82,5 +77,5 @@ clean: ## clean up build artifacts, caches, and temp files
 
 status: ## show project status
 	@echo "📦 Package Manager: uv"
-	@echo "🐍 Python Version: $(shell uv run python --version)"
+	@echo "🐍 Python Version: $(shell uv run --locked python --version)"
 	@echo "📋 Dependencies: $(shell uv pip list | wc -l) packages installed"

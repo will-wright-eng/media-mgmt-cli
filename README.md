@@ -100,21 +100,29 @@ pip install uv
 
 ### Development Setup
 
-The project includes a comprehensive Makefile for development tasks:
+Run `make setup` to install the locked development environment and Git hooks.
+The default `dev` group includes the `test` group. For a test-only environment,
+run `uv sync --locked --no-dev --group test`.
 
 ```bash
 # Complete project setup (installs dependencies and pre-commit hooks)
 make setup
 
 # Or manually:
-uv sync --extra test --extra dev
-uv run pre-commit install
+uv sync --locked
+uv run --locked pre-commit install
 ```
 
 ### Available Development Commands
 
 ```bash
-# Run tests
+# Run Ruff, ty, and the unit tests
+make check
+
+# Run type checking
+make type-check
+
+# Run tests with an isolated home directory and dummy AWS credentials
 make test
 
 # Run linting and formatting
@@ -142,7 +150,9 @@ The project uses modern Python tooling for code quality:
 - **Pre-commit**: Automated quality checks
 - **Codespell**: Spelling checks
 
-All quality checks run automatically on commit via pre-commit hooks.
+The hooks run Ruff, ty, and Codespell through the project’s locked environment.
+CI runs Ruff and ty once per code change and selects tests across Python 3.10–3.15.
+Run `uv build` to create the source archive and wheel with `uv_build`.
 
 ### Why `uv`?
 
@@ -204,5 +214,7 @@ later version. See [LICENSE](LICENSE).
 - [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 - [PyPI Package](https://pypi.org/project/mgmt)
 - [uv Documentation](https://docs.astral.sh/uv/)
+- [Ruff Documentation](https://docs.astral.sh/ruff/)
+- [ty Documentation](https://docs.astral.sh/ty/)
 - Based on cookiecutter template [will-wright-eng/click-app](https://github.com/will-wright-eng/click-app)
 - Rewrite of original project [will-wright-eng/media_mgmt_cli](https://github.com/will-wright-eng/media_mgmt_cli)

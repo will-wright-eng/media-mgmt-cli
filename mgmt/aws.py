@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import logging
 import os
 from pathlib import Path
 from time import sleep
-from typing import Any
+from typing import TYPE_CHECKING
 
 import boto3
 from botocore.exceptions import ClientError
@@ -10,6 +12,14 @@ from botocore.exceptions import ClientError
 from mgmt.config import Config
 from mgmt.files import FileManager
 from mgmt.utils import get_restore_status_short
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3.literals import TierType
+    from mypy_boto3_s3.service_resource import ObjectSummary
+    from mypy_boto3_s3.type_defs import (
+        HeadObjectOutputTypeDef,
+        RestoreObjectOutputTypeDef,
+    )
 
 
 class AwsStorageMgmt:
@@ -26,6 +36,7 @@ class AwsStorageMgmt:
         # Pass logger to Config so they share the same logger
         self.config = Config(logger=self.logger)
         self.file_mgmt: FileManager | None = None
+        self.bucket: str | None = None
         self.load_config_file()
 
     def load_config_file(self) -> None:
@@ -53,24 +64,28 @@ class AwsStorageMgmt:
             )
             self.completed_dir = None
 
-    def upload_file(self, file_name: str | Path) -> bool:
-        """Upload a file to S3"""
-        self.logger.debug("upload_file")
+    def _require_bucket(self) -> str:
         if not self.bucket:
             self.logger.error("Bucket not configured")
             raise ValueError(
                 "Bucket not configured. Please run 'mgmt config' to set up configuration."
             )
+        return self.bucket
+
+    def upload_file(self, file_name: str | Path) -> bool:
+        """Upload a file to S3"""
+        self.logger.debug("upload_file")
+        bucket = self._require_bucket()
         file_name_str = str(file_name)
         object_name = file_name_str.split("/")[-1]
         if self.object_prefix:
             object_name = os.path.join(self.object_prefix, object_name)
 
         self.logger.info(f"File Upload: {file_name}")
-        self.logger.info(f"S3 Location: {self.bucket}/{object_name}")
+        self.logger.info(f"S3 Location: {bucket}/{object_name}")
         try:
             with open(file_name_str, "rb") as data:
-                self.s3_client.upload_fileobj(data, self.bucket, object_name)
+                self.s3_client.upload_fileobj(data, bucket, object_name)
         except ClientError as e:
             self.logger.error(str(e))
             return False
@@ -81,7 +96,7 @@ class AwsStorageMgmt:
     ) -> bool:
         """Download a file from S3 using standard storage"""
         if not bucket_name:
-            bucket_name = self.bucket
+            bucket_name = self._require_bucket()
         print(f"Downloading `{object_name}` from `{bucket_name}`...")
         self.logger.info(f"Downloading `{object_name}` from `{bucket_name}`")
         file_name = object_name.split("/")[-1]
@@ -97,10 +112,10 @@ class AwsStorageMgmt:
                 os.remove(file_name)
             return False
 
-    def get_bucket_objs(self, bucket_name: str | None = None) -> list[Any]:
+    def get_bucket_objs(self, bucket_name: str | None = None) -> list[ObjectSummary]:
         """Get all objects from a bucket"""
         if not bucket_name:
-            bucket_name = self.bucket
+            bucket_name = self._require_bucket()
         self.logger.debug(f"bucket = {bucket_name}")
         my_bucket = self.s3_resource.Bucket(bucket_name)
         self.logger.debug(my_bucket)
@@ -110,10 +125,10 @@ class AwsStorageMgmt:
         """Get all object keys from the configured bucket"""
         return [obj.key for obj in self.get_bucket_objs()]
 
-    def get_obj_head(self, object_name: str) -> dict[str, Any]:
+    def get_obj_head(self, object_name: str) -> HeadObjectOutputTypeDef:
         """Get object metadata from S3"""
         response = self.s3_client.head_object(
-            Bucket=self.bucket,
+            Bucket=self._require_bucket(),
             Key=object_name,
         )
         self.obj_head = response
@@ -132,11 +147,11 @@ class AwsStorageMgmt:
         return status
 
     def restore_from_glacier(
-        self, object_name: str, restore_tier: str
-    ) -> dict[str, Any]:
+        self, object_name: str, restore_tier: TierType
+    ) -> RestoreObjectOutputTypeDef:
         """Restore an object from Glacier storage"""
         response = self.s3_client.restore_object(
-            Bucket=self.bucket,
+            Bucket=self._require_bucket(),
             Key=object_name,
             RestoreRequest={
                 "Days": 10,
@@ -166,6 +181,9 @@ class AwsStorageMgmt:
                 restore_tier = "Standard"
             elif tier == "GLACIER":
                 restore_tier = "Expedited"
+            else:
+                self.logger.error(f"Unsupported storage class: {tier}")
+                return False
         except KeyError as e:
             self.logger.error(
                 f"KeyError: {str(e)}, object tier {tier} invalid OR restore in progress; restore status = {str(restore_status)}"
@@ -256,7 +274,7 @@ class AwsStorageMgmt:
     def delete_file(self, filename: str) -> bool:
         """Delete a file from S3"""
         try:
-            self.s3_client.delete_object(Bucket=self.bucket, Key=filename)
+            self.s3_client.delete_object(Bucket=self._require_bucket(), Key=filename)
             return True
         except ClientError as e:
             self.logger.error(f"Failed to delete {filename}: {e}")
