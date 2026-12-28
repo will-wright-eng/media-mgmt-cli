@@ -1,9 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "uv"
-    directories:
-      - "/ner"
-      - "/apps/worker"
+    directory: "/"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
