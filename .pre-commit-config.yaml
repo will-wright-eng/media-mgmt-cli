@@ -10,7 +10,7 @@ repos:
     - id: check-added-large-files
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: b114deeab73b659d206e6ed08af49a182dc8847b  # frozen: v0.35.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
     - id: markdownlint
       args:
