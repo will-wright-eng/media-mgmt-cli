@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+    rev: f71fa2c1f9cf5cb705f73dffe4b21f7c61470ba9  # frozen: v4.4.0
     hooks:
     - id: check-yaml
     - id: end-of-file-fixer
@@ -10,7 +10,7 @@ repos:
     - id: check-added-large-files
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.35.0
+    rev: b114deeab73b659d206e6ed08af49a182dc8847b  # frozen: v0.35.0
     hooks:
     - id: markdownlint
       args:
@@ -19,14 +19,14 @@ repos:
       entry: bash -c 'markdownlint "$@" || true' --
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.1.6
+    rev: 75d1925b523dd109cc200d1b29142ff36ec785ad  # frozen: v0.1.6
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
 
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.0
+    rev: db0100e9569b92719311a5bf6727ca1bb4664409  # frozen: v2.4.0
     hooks:
       - id: codespell
         args: ["--skip=*.git,*.venv"]
