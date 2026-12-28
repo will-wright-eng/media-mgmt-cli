@@ -394,47 +394,44 @@ def delete(filename: str) -> None:
 
 
 @app.command()
-def ls(location: str | None = "global") -> None:
-    """
-    Lists the files in the specified location
+def ls(
+    location: str = "global",
+    relative: bool = typer.Option(
+        False,
+        "--relative",
+        help="Hide the configured S3 prefix for comparison. Use full keys for other commands.",
+    ),
+) -> None:
+    """List local files, S3 objects, or both (global)."""
+    if location not in ("global", "local", "s3"):
+        raise typer.BadParameter("Choose local, s3, or global", param_hint="--location")
 
-    Args:
-        location (Optional[str]): The location to list files in: 'local', 'gloabl', or 's3'.
-        Defaults to 'global'.
-    """
-    if location == "global":
-        files_result = aws.get_files(location=location)
-        if isinstance(files_result, tuple):
-            local_files, s3_keys = files_result
+    files = aws.get_files(location=location)
+    local_files: list[str] = []
+    s3_keys: list[str] = []
+    if isinstance(files, tuple):
+        local_files, s3_keys = files
+    elif isinstance(files, list):
+        if location == "local":
+            local_files = files
         else:
-            local_files = []
-            s3_keys = []
-    elif location == "local":
-        files_result = aws.get_files(location=location)
-        if isinstance(files_result, list):
-            local_files = files_result
-        else:
-            local_files = []
-        s3_keys = [""]
-    elif location == "s3":
-        files_result = aws.get_files(location=location)
-        if isinstance(files_result, list):
-            s3_keys = files_result
-        else:
-            s3_keys = []
-        local_files = [""]
+            s3_keys = files
 
-    echo()
-    echo("Local Files...")
+    if location in ("global", "local"):
+        echo("--- local ---")
+        for name in local_files:
+            if Path(name).name != ".DS_Store":
+                echo(name)
 
-    for obj in local_files:
-        echo(obj)
-
-    echo()
-    echo("Bucket Objects...")
-
-    for obj in s3_keys:
-        echo(obj)
+    if location in ("global", "s3"):
+        echo("--- cloud ---")
+        prefix = aws.object_prefix or ""
+        if prefix and not prefix.endswith("/"):
+            prefix += "/"
+        for key in s3_keys:
+            name = key.removeprefix(prefix) if relative else key
+            if name and name.rsplit("/", 1)[-1] != ".DS_Store":
+                echo(name)
 
 
 def write_config(config: Any) -> None:

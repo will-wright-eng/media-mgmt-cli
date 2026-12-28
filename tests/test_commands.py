@@ -69,3 +69,91 @@ def test_delete(mocker: Any) -> None:
     result = runner.invoke(app, ["delete", "test_file"])
     mock_aws.delete_file.assert_called_once_with("test_file")
     assert result.exit_code == 0
+
+
+def test_ls_preserves_distinct_s3_keys_by_default(
+    runner: CliRunner, mocker: Any
+) -> None:
+    aws = mocker.patch("mgmt.app.aws")
+    aws.object_prefix = "media/archive"
+    aws.get_files.return_value = (
+        [],
+        ["media/archive/trip/one.mp4", "trip/one.mp4", "media/archive/.DS_Store"],
+    )
+
+    result = runner.invoke(app, ["ls"])
+
+    assert result.exit_code == 0
+    assert result.stdout.splitlines() == [
+        "--- local ---",
+        "--- cloud ---",
+        "media/archive/trip/one.mp4",
+        "trip/one.mp4",
+    ]
+
+
+def test_ls_shows_relative_cloud_keys_and_hides_metadata(
+    runner: CliRunner, mocker: Any
+) -> None:
+    aws = mocker.patch("mgmt.app.aws")
+    aws.object_prefix = "media/archive/"
+    aws.get_files.return_value = (
+        ["trip/one.mp4", "trip/.DS_Store"],
+        [
+            "media/archive/trip/one.mp4",
+            "media/archive/trip/.DS_Store",
+            "media/archive/",
+            "media/archive-old/three.mp4",
+            "other/media/archive/four.mp4",
+        ],
+    )
+
+    result = runner.invoke(app, ["ls", "--relative"])
+
+    assert result.exit_code == 0
+    aws.get_files.assert_called_once_with(location="global")
+    assert result.stdout.splitlines() == [
+        "--- local ---",
+        "trip/one.mp4",
+        "--- cloud ---",
+        "trip/one.mp4",
+        "media/archive-old/three.mp4",
+        "other/media/archive/four.mp4",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("location", "prefix", "header", "expected"),
+    [
+        ("local", "media", "--- local ---", "media/example.mp4"),
+        ("s3", "media", "--- cloud ---", "example.mp4"),
+        ("s3", None, "--- cloud ---", "media/example.mp4"),
+    ],
+)
+def test_ls_single_location(
+    runner: CliRunner,
+    mocker: Any,
+    location: str,
+    prefix: str | None,
+    header: str,
+    expected: str,
+) -> None:
+    aws = mocker.patch("mgmt.app.aws")
+    aws.object_prefix = prefix
+    aws.get_files.return_value = [".DS_Store", "media/example.mp4", ".DS_Store.bak"]
+
+    result = runner.invoke(app, ["ls", "--location", location, "--relative"])
+
+    assert result.exit_code == 0
+    aws.get_files.assert_called_once_with(location=location)
+    assert result.stdout.splitlines() == [header, expected, ".DS_Store.bak"]
+
+
+def test_ls_invalid_location(runner: CliRunner, mocker: Any) -> None:
+    aws = mocker.patch("mgmt.app.aws")
+
+    result = runner.invoke(app, ["ls", "--location", "remote"])
+
+    assert result.exit_code == 2
+    assert "Choose local, s3, or global" in result.output
+    aws.get_files.assert_not_called()
