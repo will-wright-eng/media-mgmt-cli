@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: f71fa2c1f9cf5cb705f73dffe4b21f7c61470ba9  # frozen: v4.4.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
     - id: check-yaml
     - id: end-of-file-fixer
@@ -10,7 +10,7 @@ repos:
     - id: check-added-large-files
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: b114deeab73b659d206e6ed08af49a182dc8847b  # frozen: v0.35.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
     - id: markdownlint
       args:
@@ -19,14 +19,14 @@ repos:
       entry: bash -c 'markdownlint "$@" || true' --
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 75d1925b523dd109cc200d1b29142ff36ec785ad  # frozen: v0.1.6
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
 
   - repo: https://github.com/codespell-project/codespell
-    rev: db0100e9569b92719311a5bf6727ca1bb4664409  # frozen: v2.4.0
+    rev: 57b21406f092110c18776e39b0bda50d37c945c8  # frozen: v2.4.3
     hooks:
       - id: codespell
         args: ["--skip=*.git,*.venv"]
