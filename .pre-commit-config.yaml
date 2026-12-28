@@ -19,7 +19,7 @@ repos:
       entry: bash -c 'markdownlint "$@" || true' --
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 75d1925b523dd109cc200d1b29142ff36ec785ad  # frozen: v0.1.6
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
