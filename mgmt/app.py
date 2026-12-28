@@ -130,11 +130,19 @@ def handle_delete_action(options: dict[int, str]) -> None:
         echo("Deletion cancelled.")
         return
 
+    delete_confirmed_file(filename)
+
+
+def delete_confirmed_file(filename: str) -> None:
     try:
-        aws.delete_file(filename)
-        echo(f"{filename} successfully deleted from S3")
+        deleted = aws.delete_file(filename)
     except Exception as e:
         echo(f"An error occurred while deleting {filename}: {e}", err=True)
+        raise typer.Exit(1) from e
+    if deleted is False:
+        echo(f"Failed to delete {filename} from S3", err=True)
+        raise typer.Exit(1)
+    echo(f"{filename} successfully deleted from S3")
 
 
 def handle_action(action: int, options: dict[int, str]) -> None:
@@ -384,13 +392,7 @@ def delete(filename: str) -> None:
     if not typer.confirm("Confirm deletion?", default=False):
         echo("Aborted.")
         return
-    else:
-        try:
-            aws.delete_file(filename)
-            echo(f"{filename} successfully deleted from S3")
-        except Exception as e:
-            echo(f"An error occurred while deleting {filename}: {e}", err=True)
-    return
+    delete_confirmed_file(filename)
 
 
 @app.command()
