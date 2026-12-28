@@ -108,8 +108,8 @@ class Config:
         ]
         if not self.check_exists():
             self.logger.error("config file not found")
-            self.logger.info(f"check config file exists: {str(self.check_exists())}")
-            self.logger.info(f"dotenv_path: {str(self.dotenv_path)}")
+            self.logger.info(f"check config file exists: {self.check_exists()!s}")
+            self.logger.info(f"dotenv_path: {self.dotenv_path!s}")
             self.configs = None
         else:
             self.configs = self.get_configs()

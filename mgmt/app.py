@@ -1,6 +1,5 @@
 import json
 import logging
-import os
 import re
 import sys
 import time
@@ -194,7 +193,6 @@ def common(
     ),
 ) -> None:
     """Common callback for all commands."""
-    pass
 
 
 @app.command()
@@ -211,7 +209,7 @@ def upload(
 
     Either provide a filename/path as an argument, or use --all to upload all files in the current directory.
     """
-    cwd = Path(".").resolve()
+    cwd = Path().resolve()
     files_created = []  # Compressed files created
     files_uploaded_successfully = []  # Compressed files successfully uploaded
     original_files_uploaded = []  # Original files/directories successfully uploaded
@@ -286,7 +284,7 @@ def upload(
         if files_uploaded_successfully:
             for file in files_uploaded_successfully:
                 try:
-                    os.remove(file)
+                    Path(file).unlink()
                 except Exception as e:
                     echo(f"Warning: Could not delete {file}: {e}", err=True)
         # Log files that failed to upload (kept for retry)
@@ -326,7 +324,7 @@ def search(keyword: str) -> None:
         file for file in s3_keys if file_mgmt.keyword_in_string(keyword, file)
     ]
 
-    echo(f"total matches found = {str(len(local_matches) + len(s3_matches))}")
+    echo(f"total matches found = {len(local_matches) + len(s3_matches)}")
     if len(local_matches + s3_matches) >= 1:
         echo("at least one match found\n")
         echo("Local File Matches")
@@ -452,10 +450,7 @@ def write_config(config: Config) -> None:
     for val in config.keys_dict.values():
         key = val["name"]
 
-        if config_dict:
-            res_default = config_dict.get(key)
-        else:
-            res_default = None
+        res_default = config_dict.get(key) if config_dict else None
 
         res = typer.prompt(f"{key} ({val.get('note')})", type=str, default=res_default)
         env_vars[key] = res

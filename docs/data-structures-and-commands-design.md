@@ -2,11 +2,15 @@
 
 ## Overview
 
-This document defines the general data structures, command patterns, and architectural framework for the media management CLI. It provides a foundation for tracking file operations, managing metadata, and extending functionality across all commands.
+This document defines the general data structures, command patterns, and
+architectural framework for the media management CLI. It provides a foundation
+for tracking file operations, managing metadata, and extending functionality
+across all commands.
 
 ## Goals
 
-- **Standardize data structures**: Define consistent data models for files, operations, and metadata
+- **Standardize data structures**: Define consistent data models for files,
+  operations, and metadata
 - **Establish command patterns**: Create reusable patterns for CLI commands
 - **Enable extensibility**: Design structures that support future enhancements
 - **Provide audit trail**: Track all operations with comprehensive metadata
@@ -42,7 +46,7 @@ class FileRecord:
     tags: dict[str, str]         # Key-value tags/metadata
 
     # Status
-    status: str                  # "pending", "uploading", "completed", "failed", "deleted"
+    status: str  # "pending", "uploading", "completed", "failed", "deleted"
     error_message: Optional[str] # Error details if status is "failed"
 ```
 
@@ -253,13 +257,13 @@ def command_name(
 
 #### 1. File Transfer Commands
 
-**Upload Command**
+##### Upload Command
 
 - Creates `UploadRecord`
 - Tracks compression, S3 upload, file movement
 - Updates `FileRecord` status
 
-**Download Command**
+##### Download Command
 
 - Creates `DownloadRecord`
 - Tracks S3 download, local file creation
@@ -267,7 +271,7 @@ def command_name(
 
 #### 2. Query Commands
 
-**Search Command**
+##### Search Command
 
 - Creates `SearchRecord`
 - Searches local and S3 locations
@@ -279,7 +283,7 @@ def command_name(
 - Filters by location
 - Displays formatted results
 
-**Status Command**
+##### Status Command
 
 - Queries `FileRecord` and `OperationRecord`
 - Displays metadata for specific file
@@ -287,19 +291,19 @@ def command_name(
 
 #### 3. Management Commands
 
-**Delete Command**
+##### Delete Command
 
 - Creates `OperationRecord` with type "delete"
 - Removes file from S3
 - Updates `FileRecord` status to "deleted"
 - Preserves operation record for audit
 
-**Config Command**
+##### Config Command
 
 - Manages configuration
 - No file operations, but may create `OperationRecord` for audit
 
-**Log Command**
+##### Log Command
 
 - Displays operation history
 - Queries `OperationRecord` objects
@@ -313,7 +317,7 @@ def command_name(
 
 **Structure:**
 
-```
+```text
 completed/
 ├── .uploads.json          # All upload records
 ├── .downloads.json        # All download records
@@ -449,7 +453,7 @@ class MetadataManager:
 
 ### Module Structure
 
-```
+```text
 mgmt/
 ├── app.py              # CLI commands (uses patterns above)
 ├── aws.py              # AWS S3 operations (returns metadata)
@@ -462,7 +466,7 @@ mgmt/
 
 ### Command Integration Flow
 
-```
+```text
 User Command
     │
     ├─> app.py (command handler)
@@ -487,7 +491,8 @@ User Command
 ```python
 @app.command()
 def upload(filename: str = "all") -> None:
-    """Uploads the specified file to S3 with full metadata tracking. Always uses gzip compression (tar.gz format)."""
+    """Uploads the specified file to S3 with full metadata tracking. Always uses
+    gzip compression (tar.gz format)."""
     metadata_mgr = MetadataManager()
 
     # Create upload record
@@ -508,7 +513,9 @@ def upload(filename: str = "all") -> None:
     try:
         # Get file size
         target_path = Path(filename)
-        upload_record.original_size = target_path.stat().st_size if target_path.is_file() else 0
+        upload_record.original_size = (
+            target_path.stat().st_size if target_path.is_file() else 0
+        )
 
         # Perform upload (always uses gzip compression)
         result = aws.upload_target(target_path)

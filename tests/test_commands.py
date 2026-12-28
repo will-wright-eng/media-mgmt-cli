@@ -26,8 +26,6 @@ def test_upload(mocker: Any) -> None:
     mock_cwd.__truediv__.return_value = mock_target_path
     mock_cwd.iterdir.return_value = []
     mock_path.return_value = mock_cwd
-    # Mock os.remove to avoid file system issues
-    mocker.patch("os.remove")
     runner = CliRunner()
     result = runner.invoke(app, ["upload", "test_file"])
     # Just check that upload_target was called once

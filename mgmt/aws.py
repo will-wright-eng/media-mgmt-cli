@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 from time import sleep
 from typing import TYPE_CHECKING
@@ -76,15 +75,15 @@ class AwsStorageMgmt:
         """Upload a file to S3"""
         self.logger.debug("upload_file")
         bucket = self._require_bucket()
-        file_name_str = str(file_name)
-        object_name = file_name_str.split("/")[-1]
+        path = Path(file_name)
+        object_name = path.name
         if self.object_prefix:
-            object_name = os.path.join(self.object_prefix, object_name)
+            object_name = f"{self.object_prefix.removesuffix('/')}/{object_name}"
 
         self.logger.info(f"File Upload: {file_name}")
         self.logger.info(f"S3 Location: {bucket}/{object_name}")
         try:
-            with open(file_name_str, "rb") as data:
+            with path.open("rb") as data:
                 self.s3_client.upload_fileobj(data, bucket, object_name)
         except ClientError as e:
             self.logger.error(str(e))
@@ -99,17 +98,16 @@ class AwsStorageMgmt:
             bucket_name = self._require_bucket()
         print(f"Downloading `{object_name}` from `{bucket_name}`...")
         self.logger.info(f"Downloading `{object_name}` from `{bucket_name}`")
-        file_name = object_name.split("/")[-1]
+        file_name = Path(object_name.split("/")[-1])
         try:
-            with open(file_name, "wb") as data:
+            with file_name.open("wb") as data:
                 self.s3_client.download_fileobj(bucket_name, object_name, data)
             print(f"Download complete: {file_name}")
             return True
         except ClientError as e:
-            print(f"Error downloading file: {str(e)}")
-            self.logger.error(f"-- ClientError -- {str(e)}")
-            if os.path.exists(file_name):
-                os.remove(file_name)
+            print(f"Error downloading file: {e!s}")
+            self.logger.error(f"-- ClientError -- {e!s}")
+            file_name.unlink(missing_ok=True)
             return False
 
     def get_bucket_objs(self, bucket_name: str | None = None) -> list[ObjectSummary]:
@@ -186,7 +184,7 @@ class AwsStorageMgmt:
                 return False
         except KeyError as e:
             self.logger.error(
-                f"KeyError: {str(e)}, object tier {tier} invalid OR restore in progress; restore status = {str(restore_status)}"
+                f"KeyError: {e!s}, object tier {tier} invalid OR restore in progress; restore status = {restore_status!s}"
             )
             return None
 
@@ -240,7 +238,7 @@ class AwsStorageMgmt:
 
     def upload_target(self, target_path: str | Path) -> str:
         """Upload a target (file or directory) with gzip compression"""
-        self.logger.debug(f"upload_target: {str(target_path)} gzip")
+        self.logger.debug(f"upload_target: {target_path!s} gzip")
         target_path_obj = Path(target_path)
         if not self.file_mgmt:
             raise ValueError("File manager not initialized")
@@ -300,7 +298,7 @@ class AwsStorageMgmt:
             completed_path = Path(self.completed_dir).expanduser()
         else:
             # Default to ./completed in the current working directory
-            completed_path = Path(".").resolve() / "completed"
+            completed_path = Path().resolve() / "completed"
 
         # Create completed directory if it doesn't exist
         try:

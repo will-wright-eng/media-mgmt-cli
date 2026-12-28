@@ -1,11 +1,14 @@
 # Contributing to mgmt
 
-Run `make setup` to install the locked development environment and Git hooks.
+Run `make setup` to install the development environment and prek hooks.
+Make targets and hooks use the uv version in `.uv-version`. If your installed
+version differs, `scripts/uv.sh` runs the pinned version through `uvx`.
+Use `make build` to build the source distribution and wheel.
 Run `make check` for linting, formatting checks, type checking, and unit tests.
 Use `make lint-fix` to apply automatic fixes.
 
 The default `dev` group includes the `test` group. For a test-only environment,
-run `uv sync --locked --no-dev --group test`.
+run `sh scripts/uv.sh sync --locked --no-dev --group test`.
 
 ## Releases
 
@@ -24,6 +27,7 @@ upload. The GitHub release may already exist.
 
 ## References
 
+- [prek](https://prek.j178.dev/)
 - [Release Please](https://github.com/googleapis/release-please-action)
 - [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 - [uv Documentation](https://docs.astral.sh/uv/)

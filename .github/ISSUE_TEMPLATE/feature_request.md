@@ -16,7 +16,7 @@ assignees:
 
 ## 🛰 Alternatives
 
-<!-- A clear and concise description of any alternative solutions or features you've considered. -->
+<!-- Which alternatives have you considered? -->
 
 ## 📎 Additional context
 

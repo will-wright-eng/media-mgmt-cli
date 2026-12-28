@@ -72,7 +72,7 @@ delete_remote_file_if_exists() {
     local remote_path="${TEST_FILE_PREFIX}/${S3_OBJECT_NAME}"
 
     # Attempt to delete; if file doesn't exist, that's fine
-    if uv run mgmt delete "$remote_path" 2>/dev/null; then
+    if sh scripts/uv.sh run --locked mgmt delete "$remote_path" 2>/dev/null; then
         log_ok "Deleted existing remote file: $remote_path"
     else
         echo -e "${GREEN}✓ No existing remote file to delete${NC}\n"
@@ -81,13 +81,13 @@ delete_remote_file_if_exists() {
 
 upload_test_file() {
     log_step "Step 3: Uploading $TEST_FILE..."
-    uv run mgmt upload "$TEST_FILE" || die "Failed to upload $TEST_FILE"
+    sh scripts/uv.sh run --locked mgmt upload "$TEST_FILE" || die "Failed to upload $TEST_FILE"
     log_ok "Uploaded $TEST_FILE"
 }
 
 download_tarball() {
     log_step "Step 4: Downloading ${S3_OBJECT_NAME} from S3..."
-    uv run mgmt download "${TEST_FILE_PREFIX}/${S3_OBJECT_NAME}" || die "Failed to download $S3_OBJECT_NAME"
+    sh scripts/uv.sh run --locked mgmt download "${TEST_FILE_PREFIX}/${S3_OBJECT_NAME}" || die "Failed to download $S3_OBJECT_NAME"
     [ -f "$S3_OBJECT_NAME" ] || die "Downloaded file $S3_OBJECT_NAME not found"
     log_ok "Downloaded $S3_OBJECT_NAME"
 }

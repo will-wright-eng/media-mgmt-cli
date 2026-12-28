@@ -38,7 +38,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - id: uv-version
+        run: echo "version=$(cat .uv-version)" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v7
+        with:
+          version: ${{ steps.uv-version.outputs.version }}
       - name: Verify release version
         env:
           TAG: ${{ needs.release.outputs.tag }}
