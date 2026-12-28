@@ -41,3 +41,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    cooldown:
+      default-days: 7
+    groups:
+      version-bumps:
+        update-types:
+          - "minor"
+          - "patch"

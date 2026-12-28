@@ -78,7 +78,7 @@ possibly-unresolved-reference = "ignore"
 [[tool.ty.overrides]]
 include = ["tests/**"]
 [tool.ty.overrides.rules]
-unresolved-import = "ignore"
+import-not-found = "ignore"
 
 [tool.pytest.ini_options]
 norecursedirs = ["hooks", "*.egg", ".eggs", "dist", "build", "docs", ".tox", ".git", "__pycache__"]
