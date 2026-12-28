@@ -368,5 +368,6 @@ See `docs/data-structures-and-commands-design.md` for design ideas for future en
 
 ## Related Documentation
 
-- See `docs/data-structures-and-commands-design.md` for complete data structure definitions
+- See `docs/data-structures-and-commands-design.md` for complete data
+  structure definitions
 - See `docs/improvement-suggestions.md` for additional enhancement ideas
