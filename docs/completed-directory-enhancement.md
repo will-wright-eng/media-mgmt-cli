@@ -2,7 +2,10 @@
 
 ## Overview
 
-This document describes the upload process for the media management CLI, including compression, S3 upload, moving to completed directory, and cleanup. The data structures provide a framework for tracking files through the upload lifecycle.
+This document describes the upload process for the media management CLI,
+including compression, S3 upload, moving to completed directory, and cleanup.
+The data structures provide a framework for tracking files through the upload
+lifecycle.
 
 ## Implementation Status
 
@@ -23,7 +26,7 @@ This document describes the upload process for the media management CLI, includi
 - Upload retry mechanisms
 - Query upload history
 
-## Upload Process
+## Upload steps
 
 The upload process consists of the following stages:
 
@@ -35,7 +38,8 @@ The upload process consists of the following stages:
 
 ## Data Structures
 
-The upload process uses a hierarchical data structure that builds upon the `FileRecord` object:
+The upload process uses a hierarchical data structure that builds upon the
+`FileRecord` object:
 
 ### FileRecord (Base Structure)
 
@@ -191,7 +195,8 @@ upload_record.s3_bucket = aws.bucket
 **Process:**
 
 - Move original file/directory to completed directory using `AwsStorageMgmt.move_to_completed()`
-- Completed directory path is configurable via `MGMT_COMPLETED_DIR` or defaults to `./completed`
+- Completed directory path is configurable via `MGMT_COMPLETED_DIR` or defaults
+  to `./completed`
 - Creates completed directory if it doesn't exist
 - Handles name conflicts by appending numbers (e.g., `file_1.mp4`, `file_2.mp4`)
 
@@ -223,7 +228,7 @@ if upload_successful:
 
 ## Complete Example Flow
 
-```
+```text
 User Command: mgmt upload myfile.mp4
 
 1. File Selection & Validation
@@ -258,7 +263,7 @@ Result:
 
 ## Data Structure Relationships
 
-```
+```text
 UploadRecord (OperationRecord)
 ├── source_file_record: FileRecord (original file, location="local")
 ├── compressed_file_record: FileRecord (compressed file, location="local")
@@ -277,7 +282,8 @@ The current implementation follows this simplified flow:
 - **File Selection**: Validates file/directory exists in current working directory
 - **Compression**: Uses `FileManager.gzip_process()` to create tar.gz archive
 - **S3 Upload**: Uses `AwsStorageMgmt.upload_file()` to upload compressed file
-- **Move to Completed**: Moves original file/directory to completed directory after successful upload
+- **Move to Completed**: Moves original file/directory to completed directory
+  after successful upload
 - **Cleanup**: Deletes compressed file only after successful upload
 
 ### Completed Directory Feature
@@ -287,9 +293,12 @@ The completed directory feature automatically organizes uploaded files:
 - **Location**: Configurable via `MGMT_COMPLETED_DIR` config variable
 - **Default**: `./completed` in the current working directory
 - **Auto-creation**: Directory is created automatically if it doesn't exist
-- **Name conflicts**: Handled by appending numbers (e.g., `file.mp4`, `file_1.mp4`, `file_2.mp4`)
-- **Error handling**: Move failures are logged as warnings, but upload is still considered successful
-- **Behavior**: Only moves files after successful S3 upload, failed uploads leave files in place
+- **Name conflicts**: Handled by appending numbers (e.g., `file.mp4`,
+  `file_1.mp4`, `file_2.mp4`)
+- **Error handling**: Move failures are logged as warnings, but upload is still
+  considered successful
+- **Behavior**: Only moves files after successful S3 upload, failed uploads
+  leave files in place
 
 #### Implementation Details
 
@@ -318,10 +327,12 @@ completed_path = aws.move_to_completed(Path("myfile.mp4"))
 
 ### Key Methods
 
-- `AwsStorageMgmt.upload_target()` - Main upload method that handles compression and upload
+- `AwsStorageMgmt.upload_target()` - Main upload method that handles compression
+  and upload
 - `FileManager.gzip_process()` - Creates tar.gz archive
 - `AwsStorageMgmt.upload_file()` - Uploads file to S3
-- `AwsStorageMgmt.move_to_completed()` - Moves original file/directory to completed directory
+- `AwsStorageMgmt.move_to_completed()` - Moves original file/directory to
+  completed directory
 
 ### Configuration
 
@@ -330,12 +341,14 @@ The upload process uses the following configuration variables (set via `mgmt con
 - `MGMT_BUCKET`: S3 bucket name for uploads
 - `MGMT_OBJECT_PREFIX`: Optional prefix added to S3 object keys
 - `MGMT_LOCAL_DIR`: Base directory for file operations (used by FileManager)
-- `MGMT_COMPLETED_DIR`: Directory to move files after successful upload (optional, defaults to `./completed`)
+- `MGMT_COMPLETED_DIR`: Directory to move files after successful upload
+  (optional, defaults to `./completed`)
 
 ### Error Handling
 
 - **Upload failures**: Compressed file is kept for potential retry
-- **Move failures**: Warning logged, operation continues (original file remains in place)
+- **Move failures**: Warning logged, operation continues (original file remains
+  in place)
 - **Deletion failures**: Warning logged, operation continues
 - **Missing configuration**: Error raised with instructions to run `mgmt config`
 - **Invalid file/directory**: Error message displayed, operation aborted
@@ -355,5 +368,6 @@ See `docs/data-structures-and-commands-design.md` for design ideas for future en
 
 ## Related Documentation
 
-- See `docs/data-structures-and-commands-design.md` for complete data structure definitions
+- See `docs/data-structures-and-commands-design.md` for complete data
+  structure definitions
 - See `docs/improvement-suggestions.md` for additional enhancement ideas

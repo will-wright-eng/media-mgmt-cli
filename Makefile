@@ -1,5 +1,6 @@
 #* Variables
 SHELL := /usr/bin/env bash
+UV := sh scripts/uv.sh
 
 #* Setup
 .PHONY: $(shell sed -n -e '/^$$/ { n ; /^[^ .\#][^ ]*:/ { s/:.*$$// ; p ; } ; }' $(MAKEFILE_LIST))
@@ -11,40 +12,35 @@ help: ## list make commands
 
 #* Installation & Setup
 install: ## install dependencies with uv
-	uv sync --extra test --extra dev
+	$(UV) sync --locked
 
-setup: ## complete project setup
-	@echo "Setting up media-mgmt-cli project..."
-	uv sync --extra test --extra dev
-	@echo "✅ Project setup complete!"
+setup: install ## install dependencies and pre-commit hooks
+	$(UV) run --locked prek install
+
+check: lint type-check test ## run all Python checks
 
 test: ## run tests
-	uv sync --locked --extra test
 	@set -e; test_home=$$(mktemp -d); trap 'rm -rf "$$test_home"' EXIT; \
-	uv run --no-sync env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE HOME="$$test_home" \
+	$(UV) run --locked env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE HOME="$$test_home" \
 		AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_EC2_METADATA_DISABLED=true \
 		python -m pytest
 
 test-upload-download: ## run test upload and download
-	uv sync --extra test
-	uv run scripts/test-upload-download.sh
+	$(UV) run --locked scripts/test-upload-download.sh
 
 lint: ## run linting and formatting checks
-	uv sync --extra dev
-	uv run ruff check mgmt/ tests/
-	uv run ruff format --check mgmt/ tests/
+	$(UV) run --locked ruff check .
+	$(UV) run --locked ruff format --check .
 
 lint-fix: ## fix linting issues and format code
-	uv sync --extra dev
-	uv run ruff check --fix mgmt/ tests/
-	uv run ruff format mgmt/ tests/
+	$(UV) run --locked ruff check --fix .
+	$(UV) run --locked ruff format .
 
 type-check: ## run type checking with ty
-	uv sync --extra dev
-	uv run ty check mgmt/ tests/
+	$(UV) run --locked ty check
 
 cli: ## show CLI help
-	uv run mgmt --help
+	$(UV) run --locked mgmt --help
 
 check-tag-version: ## check that the most recent git tag matches pyproject.toml version
 	@echo "Checking tag version alignment..."
@@ -72,15 +68,14 @@ check-tag-version: ## check that the most recent git tag matches pyproject.toml 
 		exit 1; \
 	fi
 
-clean: ## clean up build artifacts, caches, and temp files
-	rm -rf build/ dist/ *.egg-info/ .uv/ .venv/
-	rm -f test_file* *.tar.gz *.zip
-	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-	find . -name "*.pyc" -delete 2>/dev/null || true
-	find . -name ".DS_Store" -delete 2>/dev/null || true
-	find . -name ".pytest_cache" -type d -exec rm -rf {} + 2>/dev/null || true
+build: ## build the source distribution and wheel
+	$(UV) build
+
+clean: ## remove project build artifacts and caches
+	rm -rf build dist mgmt.egg-info .pytest_cache .ruff_cache
+	rm -rf mgmt/__pycache__ tests/__pycache__ .github/scripts/__pycache__
 
 status: ## show project status
 	@echo "📦 Package Manager: uv"
-	@echo "🐍 Python Version: $(shell uv run python --version)"
-	@echo "📋 Dependencies: $(shell uv pip list | wc -l) packages installed"
+	@echo "🐍 Python Version: $(shell $(UV) run --locked python --version)"
+	@echo "📋 Dependencies: $(shell $(UV) pip list | wc -l) packages installed"

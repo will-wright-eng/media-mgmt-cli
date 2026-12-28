@@ -59,10 +59,5 @@ htmlcov/
 # Jupyter
 .ipynb_checkpoints/
 
-# MyPy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
 .ruff_cache/
 completed

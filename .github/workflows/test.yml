@@ -15,16 +15,32 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       suite: ${{ steps.plan.outputs.suite }}
+      uv-version: ${{ steps.uv-version.outputs.version }}
       versions: ${{ steps.plan.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: uv-version
+        run: echo "version=$(cat .uv-version)" >> "$GITHUB_OUTPUT"
       - id: plan
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 -I .github/scripts/select_tests.py >> "$GITHUB_OUTPUT"
+
+  quality:
+    needs: select
+    if: needs.select.outputs.suite != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ needs.select.outputs.uv-version }}
+      - run: make lint type-check build
 
   test:
     needs: select
@@ -48,8 +64,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ needs.select.outputs.uv-version }}
       - name: Install dependencies
-        run: uv sync --locked --extra test --no-dev
+        run: uv sync --locked --group test --no-dev
       - name: Verify Python version
         run: |
           actual=$(uv run --no-sync python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
@@ -62,7 +80,7 @@ jobs:
 
   result:
     name: Test result
-    needs: [select, test]
+    needs: [select, quality, test]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -70,11 +88,12 @@ jobs:
         env:
           PLAN: ${{ needs.select.result }}
           SUITE: ${{ needs.select.outputs.suite }}
+          QUALITY: ${{ needs.quality.result }}
           RESULT: ${{ needs.test.result }}
         run: |
           [[ "$PLAN" == success ]]
           if [[ -z "$SUITE" ]]; then
-            [[ "$RESULT" == skipped ]]
+            [[ "$RESULT" == skipped && "$QUALITY" == skipped ]]
           else
-            [[ "$RESULT" == success ]]
+            [[ "$RESULT" == success && "$QUALITY" == success ]]
           fi

@@ -1,12 +1,18 @@
 # PyPI Release Automation Design Document
 
+> Historical proposal. See [development](development.md) for the current
+> release process.
+
 ## Overview
 
-This document outlines the design for automating PyPI package releases using GitHub Actions. The workflow will automatically create GitHub releases and publish packages to PyPI whenever a git tag is pushed to the repository.
+This document outlines the design for automating PyPI package releases using
+GitHub Actions. The workflow will automatically create GitHub releases and
+publish packages to PyPI whenever a git tag is pushed to the repository.
 
 ## Goals
 
-- **Automate the release process**: Eliminate manual steps for creating releases and publishing to PyPI
+- **Automate the release process**: Eliminate manual steps for creating releases
+  and publishing to PyPI
 - **Ensure consistency**: Standardize version management and release artifacts
 - **Maintain security**: Securely handle PyPI credentials and tokens
 - **Provide traceability**: Link git tags, GitHub releases, and PyPI packages
@@ -29,7 +35,7 @@ The automation consists of two GitHub Actions workflows:
 
 ### Workflow Diagram
 
-```
+```text
 Developer Action
     │
     ├─> git tag v1.0.0
@@ -45,7 +51,7 @@ Developer Action
         └─> [Workflow 2] publish-pypi.yml (triggered by release)
             ├─> Checkout code
             ├─> Set up Python/uv
-            ├─> Build package (hatchling)
+            ├─> Build package (uv_build)
             ├─> Publish to PyPI
             └─> Verify publication
 ```
@@ -137,8 +143,10 @@ version = "0.8.0"
 
 **Version Sync Strategy**:
 
-- **Option A (Recommended)**: Manual sync - developer ensures tag matches `pyproject.toml` before tagging
-- **Option B**: Automated sync - workflow updates `pyproject.toml` from tag (requires commit back to repo)
+- **Option A (Recommended)**: Manual sync - developer ensures tag matches
+  `pyproject.toml` before tagging
+- **Option B**: Automated sync - workflow updates `pyproject.toml` from tag
+  (requires commit back to repo)
 - **Option C**: Extract version from tag only - don't verify against `pyproject.toml`
 
 **Recommendation**: Option A with validation check in workflow
@@ -161,26 +169,27 @@ version = "0.8.0"
 **Token Setup Instructions**:
 
 1. Create PyPI API token at <https://pypi.org/manage/account/token/>
-2. Add as GitHub secret: Settings → Secrets and variables → Actions → New repository secret
+2. Add as GitHub secret: Settings → Secrets and variables → Actions → New
+   repository secret
 3. Name: `PYPI_API_TOKEN`
 4. Value: `pypi-...` (token string)
 
 ### Build Configuration
 
-**Build Backend**: `hatchling` (already configured in `pyproject.toml`)
+**Build Backend**: `uv_build` (already configured in `pyproject.toml`)
 
 **Build Command Options**:
 
 - `uv build` (if using uv 0.1.0+)
 - `python -m build` (requires `build` package)
-- `hatchling build` (direct)
 
 **Publish Command Options**:
 
 - `uv publish` (if using uv 0.1.0+)
 - `twine upload dist/*` (traditional, requires `twine`)
 
-**Recommendation**: Use `uv build` and `uv publish` for consistency with project tooling
+**Recommendation**: Use `uv build` and `uv publish` for consistency with project
+tooling
 
 ### Release Notes Generation
 
@@ -191,11 +200,12 @@ version = "0.8.0"
 3. **Auto-generated**: Extract commits since last tag
 4. **Manual**: Require release notes in tag message
 
-**Recommendation**: Start with tag message, optionally enhance with auto-generated changelog
+**Recommendation**: Start with tag message, optionally enhance with
+auto-generated changelog
 
 ## Workflow Files Structure
 
-```
+```text
 .github/
 └── workflows/
     ├── create-release.yml    # Creates GitHub release from tag
@@ -326,7 +336,7 @@ git push origin v0.9.0
 
 ### Required Python Packages (for build)
 
-- `hatchling` (already in build-system)
+- `uv_build` (already in build-system)
 - `build` (if not using uv)
 - `twine` (if not using uv publish)
 
@@ -340,7 +350,7 @@ git push origin v0.9.0
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
 - [PyPI Publishing Guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-files-to-pypi/)
 - [Semantic Versioning](https://semver.org/)
-- [Hatchling Documentation](https://hatch.pypa.io/latest/)
+- [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/)
 - [uv Documentation](https://docs.astral.sh/uv/)
 
 ## Open Questions

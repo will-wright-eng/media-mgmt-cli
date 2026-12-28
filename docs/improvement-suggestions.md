@@ -2,13 +2,16 @@
 
 ## 📋 Overview
 
-This document outlines a comprehensive improvement plan for the Media Management CLI repository to align with software engineering best practices. The plan is organized by priority and includes specific implementation steps.
+This document outlines a comprehensive improvement plan for the Media Management
+CLI repository to align with software engineering best practices. The plan is
+organized by priority and includes specific implementation steps.
 
 ## 🎯 Current State Analysis
 
 ### Strengths
 
-- ✅ **Modern dependency management**: Successfully migrated from Poetry to `uv` with `uv.lock` file
+- ✅ **Modern dependency management**: Successfully migrated from Poetry to `uv`
+  with `uv.lock` file
 - ✅ **Comprehensive CI/CD pipeline**: GitHub Actions workflows for testing and publishing
 - ✅ **Code quality automation**: Pre-commit hooks with Ruff, markdownlint, and codespell
 - ✅ **Testing infrastructure**: pytest setup with proper test structure and mocking
@@ -17,7 +20,7 @@ This document outlines a comprehensive improvement plan for the Media Management
 - ✅ **Clear CLI interface design**: Well-structured command interface
 - ✅ **Proper package structure**: Clean module organization
 - ✅ **Documentation**: Basic documentation structure in place
-- ✅ **Build system**: Modern hatchling build backend
+- ✅ **Build system**: `uv_build` build backend
 
 ### Areas for Improvement
 
@@ -35,12 +38,12 @@ This document outlines a comprehensive improvement plan for the Media Management
 - ✅ **Modern dependency management**: Successfully using `uv` with `uv.lock` file
 - ✅ **Clean configuration**: Single `pyproject.toml` with comprehensive tool configuration
 - ✅ **Proper package structure**: Well-organized `mgmt/` module with clear separation
-- ✅ **Build system**: Modern hatchling build backend configured
+- ✅ **Build system**: `uv_build` build backend configured
 - ✅ **Makefile**: Comprehensive development commands using `uv`
 
 ### Current Structure
 
-```
+```text
 mgmt/
 ├── __init__.py
 ├── __main__.py
@@ -58,7 +61,7 @@ mgmt/
 
 Consider reorganizing for better separation of concerns:
 
-```
+```text
 mgmt/
 ├── __init__.py
 ├── __main__.py
@@ -89,7 +92,7 @@ mgmt/
 
 ### Current Test Structure
 
-```
+```text
 tests/
 ├── __init__.py
 ├── test_boto.py      # AWS/boto3 specific tests
@@ -106,7 +109,7 @@ tests/
 
 #### 2. Enhanced Test Structure (Optional)
 
-```
+```text
 tests/
 ├── unit/
 │   ├── test_aws.py
@@ -201,7 +204,8 @@ def upload_file(self, file_name: str) -> bool:
 
 ### Current State ✅
 
-- ✅ **Documentation structure**: `docs/` directory with improvement plan and dev notes
+- ✅ **Documentation structure**: `docs/` directory with improvement plan and dev
+  notes
 - ✅ **README**: Basic README with project information
 - ✅ **GitHub templates**: Issue and PR templates configured
 - ✅ **Code documentation**: Basic docstrings in code
@@ -209,7 +213,7 @@ def upload_file(self, file_name: str) -> bool:
 
 ### Current Documentation Structure
 
-```
+```text
 docs/
 ├── dev-notes.md
 ├── IMPROVEMENT_PLAN.md
@@ -227,7 +231,7 @@ docs/
 
 #### 2. Enhanced Documentation Structure
 
-```
+```text
 docs/
 ├── user_guide/
 │   ├── installation.md
@@ -254,7 +258,8 @@ docs/
 ### Current State ✅
 
 - ✅ **GitHub Actions**: Comprehensive CI/CD pipeline with testing and publishing
-- ✅ **Automated testing**: Tests run on multiple Python versions (3.10, 3.11, 3.12, 3.13)
+- ✅ **Automated testing**: Tests run on multiple Python versions (3.10, 3.11,
+  3.12, 3.13)
 - ✅ **Automated publishing**: PyPI publishing workflow configured
 - ✅ **Pre-commit hooks**: Automated code quality checks on commit
 - ✅ **Dependency management**: Automated dependency updates with Dependabot
@@ -470,7 +475,7 @@ Add performance tracking for operations:
 - [x] Update Makefile with `uv` commands
 - [x] Set up GitHub Actions workflows
 - [x] Add pre-commit hooks with comprehensive checks
-- [x] Configure modern build system (hatchling)
+- [x] Configure modern build system (uv_build)
 
 ### 🟡 **Phase 2: Testing Enhancement (Current Focus)**
 
@@ -569,4 +574,5 @@ To continue improving the repository:
 3. **Enhance documentation** - Create user guides and API docs
 4. **Consider advanced features** - Structured logging, performance monitoring
 
-The repository has evolved from a basic CLI tool to a well-structured, professionally maintained project with modern development practices.
+The repository has evolved from a basic CLI tool to a well-structured,
+professionally maintained project with modern development practices.

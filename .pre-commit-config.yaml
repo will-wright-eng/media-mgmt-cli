@@ -13,35 +13,35 @@ repos:
     rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
     - id: markdownlint
-      args:
-      - --fix
-      verbose: true
-      entry: bash -c 'markdownlint "$@" || true' --
-
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
-  - repo: https://github.com/codespell-project/codespell
-    rev: 57b21406f092110c18776e39b0bda50d37c945c8  # frozen: v2.4.3
-    hooks:
-      - id: codespell
-        args: ["--skip=*.git,*.venv"]
+      args: [--config, .markdownlint.jsonc]
+      exclude: ^CHANGELOG[.]md$
 
   - repo: local
     hooks:
+      - id: ruff
+        name: Ruff lint
+        entry: sh scripts/uv.sh run --locked ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: Ruff format
+        entry: sh scripts/uv.sh run --locked ruff format
+        language: system
+        types: [python]
+      - id: codespell
+        name: Codespell
+        entry: sh scripts/uv.sh run --locked codespell
+        language: system
+        types: [text]
       - id: uv-lock
         name: uv lock
-        entry: uv lock --check
+        entry: sh scripts/uv.sh lock --check
         language: system
         files: ^(pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: ty
         name: ty
-        entry: uv run ty check
+        entry: sh scripts/uv.sh run --locked ty check
         language: system
         types: [python]
         pass_filenames: false

@@ -32,7 +32,7 @@ class FileManager:
                 raise ValueError("MGMT_LOCAL_DIR not configured")
         if not self.base_path.exists():
             self.logger.error(
-                f"-- ValueError -- Path {str(self.base_path)} is not a valid path from root"
+                f"-- ValueError -- Path {self.base_path!s} is not a valid path from root"
             )
             self.logger.error("rerun `mgmt config`")
 
@@ -43,11 +43,9 @@ class FileManager:
         self.logger.debug(dir_path)
         gzip_file = f"{target_path}.tar.gz"
         self.logger.debug("tarfile open")
-        tar = tarfile.open(gzip_file, "w:gz")
-        self.logger.debug("tarfile add")
-        # tarfile.add() works for both files and directories
-        tar.add(dir_path, arcname=target_path.name)
-        tar.close()
+        with tarfile.open(gzip_file, "w:gz") as tar:
+            self.logger.debug("tarfile add")
+            tar.add(dir_path, arcname=target_path.name)
         return gzip_file
 
     def files_in_media_dir(self) -> list[str]:

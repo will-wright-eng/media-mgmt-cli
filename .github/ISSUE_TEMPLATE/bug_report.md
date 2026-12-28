@@ -18,7 +18,7 @@ Steps to reproduce the behavior:
 
 ### Code sample
 
-<!-- If applicable, attach a minimal code sample to reproduce the decried issue. -->
+<!-- Include a minimal example that reproduces the issue. -->
 
 ### Environment
 
