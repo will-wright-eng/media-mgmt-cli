@@ -1,12 +1,3 @@
-## Type of Change
+## What changed?
 
-- [ ] new command
-- [ ] modified command
-- [ ] bug fix
-- [ ] bump version
-- [ ] other
-
-## Change Use
-
-- [ ] python package
-- [ ] command line interface
+## Why was this change needed?
