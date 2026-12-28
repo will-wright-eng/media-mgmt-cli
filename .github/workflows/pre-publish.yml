@@ -3,25 +3,49 @@ name: Pre-Publish Python Package
 on:
   push:
     branches:
-    - main
+      - main
+    paths: [pyproject.toml]
   workflow_dispatch:
-    inputs:
-      logLevel:
-        description: 'Log level'
-        required: true
-        default: 'warning'
-      tags:
-        description: 'Test scenario tags'
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: python
+        run: |
+          import os
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          before = os.environ["BEFORE"]
+          if before and before != "0" * 40:
+              old = subprocess.check_output(["git", "show", f"{before}:pyproject.toml"])
+              previous = tomllib.loads(old.decode())["project"]["version"]
+              current = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+              if current == previous:
+                  raise SystemExit(0)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("changed=true", file=output)
+
   build-n-prepublish:
-    name: Build and publish Python 🐍 distributions 📦 to PyPI and TestPyPI
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    name: Build and publish to TestPyPI
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
     - name: Set up Python 3.10
       uses: actions/setup-python@v7
       with:
@@ -30,12 +54,11 @@ jobs:
       uses: astral-sh/setup-uv@v7
       with:
         version: "latest"
-    - name: Install dependencies
-      run: uv sync
     - name: Build a binary wheel and a source tarball
-      run: uv build
+      run: uv build --python 3.10
     - name: Publish distribution 📦 to Test PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         password: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        repository_url: https://test.pypi.org/legacy/
+        repository-url: https://test.pypi.org/legacy/
+        skip-existing: true

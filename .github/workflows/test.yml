@@ -5,45 +5,74 @@ on:
     branches: [main, develop]
   push:
     branches: [main, develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      suite: ${{ steps.plan.outputs.suite }}
+      versions: ${{ steps.plan.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 -I .github/scripts/select_tests.py >> "$GITHUB_OUTPUT"
+
   test:
+    needs: select
+    if: needs.select.outputs.suite != ''
     name: Test Python ${{ matrix.python-version }}
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ${{ fromJSON(needs.select.outputs.versions) }}
       fail-fast: false
     runs-on: ubuntu-latest
-
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_EC2_METADATA_DISABLED: "true"
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          version: "latest"
-
-      - name: Cache uv dependencies
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('**/uv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
-
+      - uses: astral-sh/setup-uv@v7
       - name: Install dependencies
-        run: uv sync --extra test --extra dev
-
+        run: uv sync --locked --extra test --no-dev
+      - name: Verify Python version
+        run: |
+          actual=$(uv run --no-sync python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+          echo "Running Python $actual (expected $UV_PYTHON)"
+          [[ "$actual" == "$UV_PYTHON" ]]
       - name: Run tests
-        run: uv run pytest
         env:
-          PYTHONPATH: ${{ github.workspace }}
+          SUITE: ${{ needs.select.outputs.suite }}
+        run: uv run --no-sync python -m pytest "$SUITE"
+
+  result:
+    name: Test result
+    needs: [select, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check selected tests
+        env:
+          PLAN: ${{ needs.select.result }}
+          SUITE: ${{ needs.select.outputs.suite }}
+          RESULT: ${{ needs.test.result }}
+        run: |
+          [[ "$PLAN" == success ]]
+          if [[ -z "$SUITE" ]]; then
+            [[ "$RESULT" == skipped ]]
+          else
+            [[ "$RESULT" == success ]]
+          fi
