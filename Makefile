@@ -19,8 +19,11 @@ setup: ## complete project setup
 	@echo "✅ Project setup complete!"
 
 test: ## run tests
-	uv sync --extra test
-	uv run pytest
+	uv sync --locked --extra test
+	@set -e; test_home=$$(mktemp -d); trap 'rm -rf "$$test_home"' EXIT; \
+	uv run --no-sync env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE HOME="$$test_home" \
+		AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_EC2_METADATA_DISABLED=true \
+		python -m pytest
 
 test-upload-download: ## run test upload and download
 	uv sync --extra test
