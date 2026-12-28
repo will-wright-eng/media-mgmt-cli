@@ -26,7 +26,7 @@ repos:
       - id: ruff-format
 
   - repo: https://github.com/codespell-project/codespell
-    rev: db0100e9569b92719311a5bf6727ca1bb4664409  # frozen: v2.4.0
+    rev: 57b21406f092110c18776e39b0bda50d37c945c8  # frozen: v2.4.3
     hooks:
       - id: codespell
         args: ["--skip=*.git,*.venv"]
