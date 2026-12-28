@@ -1,19 +1,18 @@
-# Media Management Command Line Interface
+# mgmt
 
-[![PyPI](https://img.shields.io/pypi/v/mgmt)](https://pypi.org/project/mgmt/)
-[![Downloads](https://static.pepy.tech/badge/mgmt/month)](https://pepy.tech/project/mgmt)
-[![Supported Versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-blue)](https://pypi.org/project/mgmt/)
-[![Contributors](https://img.shields.io/github/contributors/will-wright-eng/media-mgmt-cli.svg)](https://github.com/will-wright-eng/media-mgmt-cli/graphs/contributors)
-[![Tests](https://github.com/will-wright-eng/media-mgmt-cli/workflows/Test/badge.svg)](https://github.com/will-wright-eng/media-mgmt-cli/actions?query=workflow%3ATest)
+Search your local media library and Amazon S3 bucket from the terminal.
+Pick a search result to check its storage class, download it, or delete it
+without copying the full S3 key.
 
+## Getting started
 
-## Summary
+Install [mgmt from PyPI](https://pypi.org/project/mgmt/).
 
-**An intuitive command line interface that wraps boto3 to search and manage media assets**
+```bash
+uv tool install mgmt
+```
 
-## Installing `mgmt` & Supported Versions
-
-Via brew tap
+Or install with Homebrew.
 
 ```bash
 brew tap will-wright-eng/tap
@@ -21,200 +20,58 @@ brew trust will-wright-eng/tap
 brew install mgmt
 ```
 
-`mgmt` is available on PyPI:
+With AWS credentials configured, run `mgmt config`. Choose your S3 bucket,
+upload prefix, local media directory, and where to move completed uploads.
+Run `mgmt config` again to review or change these settings.
 
-```bash
-uv tool install mgmt
-```
-
-Media Management Command Line Interface officially supports Python 3.10, 3.11, 3.12, 3.13, 3.14, and 3.15.
-
-## Quick Start
-
-- setup global config file `~/.config/mgmt/config`
-
-```bash
-mgmt config
-```
-
-*fill out prompts*
-
-```bash
-mgmt config
-```
-
-*check configs are correct*
+## Find media
 
 ```bash
 mgmt ls
+mgmt search coast
 ```
 
-## Supported Features & Usage
+Search matches names regardless of case. In an interactive terminal, choose
+an action and enter the number beside an S3 result. Deletion requires
+confirmation.
 
-For help, run:
+Use `mgmt ls --location local` or `mgmt ls --location s3` to list one location.
+Local listings and searches include `.mkv`, `.mp4`, and `.rar` files, skipping
+paths that contain `sample` or `subs`. Use `mgmt ls --relative` to hide the
+S3 prefix when comparing names.
+
+## Upload a file or directory
 
 ```bash
-➜ mgmt --help
-
- Usage: mgmt [OPTIONS] COMMAND [ARGS]...
-
-╭─ Options ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ --version          Show the version and exit.                                                                   │
-│ --help             Show this message and exit.                                                                  │
-╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭─ Commands ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ config        Configures the application                                                                        │
-│ delete        Deletes the specified file from S3; requires confirmation                                         │
-│ download      Downloads the specified file from S3                                                              │
-│ ls            Lists the files in the specified location                                                         │
-│ search        Searches for files that contain the specified keyword in their names                              │
-│ status        Retrieves and prints the metadata of the specified file                                           │
-│ upload        Uploads the specified file to S3                                                                  │
-╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+mgmt upload coast.mp4
 ```
 
-Why not use `awscli`?
+With the prefix `media`, this uploads `media/coast.mp4.tar.gz` to S3.
+**After a successful upload, mgmt moves the original** to your completed
+directory (default `./completed`). A directory uploads as a single archive.
 
-You can, and I do, in tandem with `mgmt` -- the purpose is to create an additional interface that minimized the lookup/copy/paste process I found myself frequently going through
+Use `mgmt upload --all` to archive each item in the current directory
+separately. This includes hidden files and directories except `.DS_Store`.
 
-## Development
+## Check status and download
 
-To contribute to this tool, first checkout the code:
+Use the full S3 key, including the prefix, even if you listed files with
+`--relative`.
 
 ```bash
-git clone https://github.com/will-wright-eng/media-mgmt-cli.git
-cd media-mgmt-cli
+mgmt status media/coast.mp4.tar.gz
+mgmt download media/coast.mp4.tar.gz
 ```
 
-### Prerequisites
-
-This project uses `uv` for fast and reliable dependency management. Install `uv` if you haven't already:
-
-```bash
-# Install uv (recommended)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Or via pip
-pip install uv
-```
-
-### Development Setup
-
-Run `make setup` to install the locked development environment and Git hooks.
-The default `dev` group includes the `test` group. For a test-only environment,
-run `uv sync --locked --no-dev --group test`.
-
-```bash
-# Complete project setup (installs dependencies and pre-commit hooks)
-make setup
-
-# Or manually:
-uv sync --locked
-uv run --locked pre-commit install
-```
-
-### Available Development Commands
-
-```bash
-# Run Ruff, ty, and the unit tests
-make check
-
-# Run type checking
-make type-check
-
-# Run tests with an isolated home directory and dummy AWS credentials
-make test
-
-# Run linting and formatting
-make lint
-
-# Fix linting issues
-make lint-fix
-
-# Show CLI help
-make cli
-
-# Clean up build artifacts
-make clean
-
-# Show project status
-make status
-```
-
-### Code Quality
-
-The project uses modern Python tooling for code quality:
-
-- **Ruff**: Fast linting and formatting
-- **ty**: Type checking
-- **Pre-commit**: Automated quality checks
-- **Codespell**: Spelling checks
-
-The hooks run Ruff, ty, and Codespell through the project’s locked environment.
-CI runs Ruff and ty once per code change and selects tests across Python 3.10–3.15.
-Run `uv build` to create the source archive and wheel with `uv_build`.
-
-### Why `uv`?
-
-This project uses `uv` for dependency management because it offers:
-
-- **🚀 Speed**: 10-100x faster than pip for dependency resolution
-- **🔒 Reliability**: Deterministic builds with lock files
-- **🛠️ Modern tooling**: Built-in support for virtual environments, project management, and publishing
-- **📦 Better dependency resolution**: More reliable conflict resolution than traditional tools
-- **🔄 Drop-in replacement**: Compatible with existing pip workflows
-
-### Project Status
-
-This project follows modern Python development practices:
-
-- ✅ **Modern dependency management** with `uv`
-- ✅ **Comprehensive CI/CD** with GitHub Actions
-- ✅ **Automated code quality** with Ruff, ty, and pre-commit
-- ✅ **Type safety** with comprehensive type hints
-- ✅ **Testing** with pytest and coverage reporting
-- ✅ **Documentation** with automated quality checks
-
-## Modern Python Development
-
-This project showcases modern Python development practices:
-
-- **`uv`** for fast dependency management and project tooling
-- **Ruff** for lightning-fast linting and formatting
-- **ty** for static type checking
-- **Pre-commit** for automated quality gates
-- **GitHub Actions** for CI/CD automation
-- **Hatchling** for modern Python packaging
-
-## Releases
-
-Use Conventional Commits on `main`. Release Please opens or updates a release
-PR with the changelog and version changes in `pyproject.toml` and `uv.lock`.
-Fixes bump the patch version. Features bump the minor version. Breaking changes
-bump the minor version before 1.0 and the major version thereafter.
-
-Review and merge the release PR to publish. The Release workflow creates the
-GitHub release and tag, verifies the version, runs tests, and builds the wheel
-and source archive once. It uploads both files to TestPyPI and then to PyPI.
-
-If publishing fails, check the failed job in GitHub Actions. After resolving
-the issue, select **Re-run failed jobs** on the original run to retry the
-upload. The GitHub release may already exist.
-
-## License
-
-Copyright (C) 2022-2026 Will Wright
-
-Licensed under the GNU General Public License, version 3 or (at your option) any
-later version. See [LICENSE](LICENSE).
+Downloads save the archive in the current directory and overwrite any file
+with the same name. For Glacier or Deep Archive objects, `mgmt download`
+can start a restore. If the restore is still pending when the command exits,
+check `mgmt status` and repeat the download once the object is ready.
 
 ## References
 
-- [Release Please](https://github.com/googleapis/release-please-action)
-- [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
-- [PyPI Package](https://pypi.org/project/mgmt)
-- [uv Documentation](https://docs.astral.sh/uv/)
-- [Ruff Documentation](https://docs.astral.sh/ruff/)
-- [ty Documentation](https://docs.astral.sh/ty/)
-- Based on cookiecutter template [will-wright-eng/click-app](https://github.com/will-wright-eng/click-app)
-- Rewrite of original project [will-wright-eng/media_mgmt_cli](https://github.com/will-wright-eng/media_mgmt_cli)
+- Run `mgmt --help` or `mgmt <command> --help` for available options.
+- Use `mgmt log --tail 20` for recent activity or `mgmt log --follow` for
+  live updates.
+- [Release history](CHANGELOG.md)
+- [License (GPL-3.0-or-later)](LICENSE)
