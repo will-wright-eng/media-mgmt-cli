@@ -3,6 +3,7 @@ import logging
 import re
 import sys
 import time
+from contextlib import suppress
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -13,13 +14,13 @@ from rich.table import Table
 from typer import echo
 
 from mgmt.aws import AwsStorageMgmt
-from mgmt.config import Config
+from mgmt.config import Config, get_log_level
 from mgmt.files import FileManager
 from mgmt.log import get_log_file_path, setup_logging
 from mgmt.utils import check_selection, get_restore_status_short
 
 # Initialize logging at application startup
-setup_logging(debug=True)
+setup_logging(get_log_level())
 
 # Create module-level logger for app.py
 logger = logging.getLogger(__name__)
@@ -441,19 +442,22 @@ def write_config(config: Config) -> None:
     """
     echo("aws buckets...")
     echo("\n".join(aws.get_bucket_list()))
-    config.dotenv_path.unlink(missing_ok=True)
-    config.dotenv_path.touch()
     echo()
     env_vars = {}
-    config_dict = config.configs
+    saved = config.configs or {}
 
     for val in config.keys_dict.values():
         key = val["name"]
 
-        res_default = config_dict.get(key) if config_dict else None
+        parse = val.get("parse", str)
+        default = val.get("default")
+        if saved.get(key):
+            with suppress(ValueError):
+                default = parse(saved[key])
 
-        res = typer.prompt(f"{key} ({val.get('note')})", type=str, default=res_default)
-        env_vars[key] = res
+        env_vars[key] = typer.prompt(
+            f"{key} ({val.get('note')})", type=parse, default=default
+        )
 
     config.write_env_vars(env_vars)
     config.print_current_config()

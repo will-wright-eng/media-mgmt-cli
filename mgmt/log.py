@@ -2,8 +2,17 @@ import inspect
 import logging
 from pathlib import Path
 
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+
 _initialized = False
 _log_file_path: Path | None = None
+
+
+def parse_log_level(value: str) -> str:
+    level = value.strip().upper()
+    if level not in LOG_LEVELS:
+        raise ValueError(f"choose one of {', '.join(LOG_LEVELS)}")
+    return level
 
 
 def get_log_file_path() -> Path:
@@ -19,11 +28,11 @@ def get_log_file_path() -> Path:
     return log_dir / "mgmt.log"
 
 
-def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
+def setup_logging(level: str, log_file: Path | None = None) -> None:
     """Initialize logging configuration. Should be called once at application startup.
 
     Args:
-        debug: If True, set log level to DEBUG, otherwise INFO
+        level: Log level name. Invalid names fall back to INFO with a warning.
         log_file: Path to log file. If None, uses ~/.config/mgmt/mgmt.log
     """
     global _initialized, _log_file_path
@@ -32,7 +41,6 @@ def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
 
     # Get the root logger for the mgmt package
     logger = logging.getLogger("mgmt")
-    logger.setLevel(logging.DEBUG if debug else logging.INFO)
     # Prevent propagation to root logger to avoid interfering with terminal I/O
     logger.propagate = False
 
@@ -65,6 +73,12 @@ def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
             # If file logging fails, silently continue without logging
             # This prevents any terminal interference from file operations
             pass
+
+    try:
+        logger.setLevel(parse_log_level(level))
+    except ValueError as e:
+        logger.setLevel(logging.INFO)
+        logger.warning(f"Invalid MGMT_LOG_LEVEL, using INFO: {e}")
 
     _initialized = True
 
