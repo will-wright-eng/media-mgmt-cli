@@ -22,7 +22,10 @@ brew install mgmt
 
 With AWS credentials configured, run `mgmt config`. Choose your S3 bucket,
 upload prefix, local media directory, and where to move completed uploads.
-Run `mgmt config` again to review or change these settings.
+Run `mgmt config` again to review or change these settings. File logging defaults
+to INFO. Choose DEBUG, INFO, WARNING, ERROR, or CRITICAL in the MGMT_LOG_LEVEL
+setting (or edit `~/.config/mgmt/config`); an environment variable of the same
+name overrides the saved setting. Changes apply the next time mgmt starts.
 
 ## Find media
 

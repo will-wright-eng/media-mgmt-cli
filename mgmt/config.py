@@ -4,13 +4,14 @@ import re
 from pathlib import Path
 
 
-def load_dotenv(dotenv_path: Path) -> None:
+def load_dotenv(dotenv_path: Path, keys: set[str] | None = None) -> None:
     """Load environment variables from a .env file.
 
     This is a pure Python implementation that replaces python-dotenv.
 
     Args:
         dotenv_path: Path to the .env file
+        keys: If provided, load only these keys.
     """
     if not dotenv_path.exists():
         return
@@ -36,7 +37,7 @@ def load_dotenv(dotenv_path: Path) -> None:
                     value = value[1:-1]
 
                 # Only set if not already in environment (don't override existing env vars)
-                if key not in os.environ:
+                if (keys is None or key in keys) and key not in os.environ:
                     os.environ[key] = value
 
 
@@ -101,6 +102,11 @@ class Config:
             "completed_dir": {
                 "name": "MGMT_COMPLETED_DIR",
                 "note": "directory to move files after successful upload (optional, defaults to ./completed)",
+            },
+            "log_level": {
+                "name": "MGMT_LOG_LEVEL",
+                "note": "file logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)",
+                "default": "INFO",
             },
         }
         self.keys: list[str] = [

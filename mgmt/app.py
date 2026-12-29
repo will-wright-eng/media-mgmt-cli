@@ -13,13 +13,14 @@ from rich.table import Table
 from typer import echo
 
 from mgmt.aws import AwsStorageMgmt
-from mgmt.config import Config
+from mgmt.config import Config, load_dotenv
 from mgmt.files import FileManager
-from mgmt.log import get_log_file_path, setup_logging
+from mgmt.log import LOG_LEVELS, get_log_file_path, setup_logging
 from mgmt.utils import check_selection, get_restore_status_short
 
-# Initialize logging at application startup
-setup_logging(debug=True)
+# Load just the logging setting before initializing logging at application startup.
+load_dotenv(Path("~/.config/mgmt/config").expanduser(), keys={"MGMT_LOG_LEVEL"})
+setup_logging()
 
 # Create module-level logger for app.py
 logger = logging.getLogger(__name__)
@@ -452,7 +453,18 @@ def write_config(config: Config) -> None:
 
         res_default = config_dict.get(key) if config_dict else None
 
-        res = typer.prompt(f"{key} ({val.get('note')})", type=str, default=res_default)
+        if res_default is None:
+            res_default = val.get("default")
+        while True:
+            res = typer.prompt(
+                f"{key} ({val.get('note')})", type=str, default=res_default
+            )
+            if key != "MGMT_LOG_LEVEL":
+                break
+            res = res.strip().upper()
+            if res in LOG_LEVELS:
+                break
+            echo("Choose DEBUG, INFO, WARNING, ERROR, or CRITICAL.", err=True)
         env_vars[key] = res
 
     config.write_env_vars(env_vars)

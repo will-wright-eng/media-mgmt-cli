@@ -1,9 +1,17 @@
 import inspect
 import logging
+import os
 from pathlib import Path
 
 _initialized = False
 _log_file_path: Path | None = None
+LOG_LEVELS = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL,
+}
 
 
 def get_log_file_path() -> Path:
@@ -19,11 +27,11 @@ def get_log_file_path() -> Path:
     return log_dir / "mgmt.log"
 
 
-def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
+def setup_logging(debug: bool | None = None, log_file: Path | None = None) -> None:
     """Initialize logging configuration. Should be called once at application startup.
 
     Args:
-        debug: If True, set log level to DEBUG, otherwise INFO
+        debug: Explicit DEBUG/INFO override. If None, read MGMT_LOG_LEVEL (default INFO).
         log_file: Path to log file. If None, uses ~/.config/mgmt/mgmt.log
     """
     global _initialized, _log_file_path
@@ -32,7 +40,13 @@ def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
 
     # Get the root logger for the mgmt package
     logger = logging.getLogger("mgmt")
-    logger.setLevel(logging.DEBUG if debug else logging.INFO)
+    configured = os.getenv("MGMT_LOG_LEVEL", "INFO").strip().upper()
+    invalid = debug is None and configured not in LOG_LEVELS
+    if debug is None:
+        level = LOG_LEVELS.get(configured, logging.INFO)
+    else:
+        level = logging.DEBUG if debug else logging.INFO
+    logger.setLevel(level)
     # Prevent propagation to root logger to avoid interfering with terminal I/O
     logger.propagate = False
 
@@ -67,6 +81,8 @@ def setup_logging(debug: bool = True, log_file: Path | None = None) -> None:
             pass
 
     _initialized = True
+    if invalid:
+        logger.warning("Invalid MGMT_LOG_LEVEL; using INFO")
 
 
 class LogAdapter:
