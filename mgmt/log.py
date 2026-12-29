@@ -1,17 +1,18 @@
 import inspect
 import logging
-import os
 from pathlib import Path
+
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
 _initialized = False
 _log_file_path: Path | None = None
-LOG_LEVELS = {
-    "DEBUG": logging.DEBUG,
-    "INFO": logging.INFO,
-    "WARNING": logging.WARNING,
-    "ERROR": logging.ERROR,
-    "CRITICAL": logging.CRITICAL,
-}
+
+
+def parse_log_level(value: str) -> str:
+    level = value.strip().upper()
+    if level not in LOG_LEVELS:
+        raise ValueError(f"choose one of {', '.join(LOG_LEVELS)}")
+    return level
 
 
 def get_log_file_path() -> Path:
@@ -27,11 +28,11 @@ def get_log_file_path() -> Path:
     return log_dir / "mgmt.log"
 
 
-def setup_logging(debug: bool | None = None, log_file: Path | None = None) -> None:
+def setup_logging(level: str = "INFO", log_file: Path | None = None) -> None:
     """Initialize logging configuration. Should be called once at application startup.
 
     Args:
-        debug: Explicit DEBUG/INFO override. If None, read MGMT_LOG_LEVEL (default INFO).
+        level: Log level name. Invalid names fall back to INFO with a warning.
         log_file: Path to log file. If None, uses ~/.config/mgmt/mgmt.log
     """
     global _initialized, _log_file_path
@@ -40,13 +41,6 @@ def setup_logging(debug: bool | None = None, log_file: Path | None = None) -> No
 
     # Get the root logger for the mgmt package
     logger = logging.getLogger("mgmt")
-    configured = os.getenv("MGMT_LOG_LEVEL", "INFO").strip().upper()
-    invalid = debug is None and configured not in LOG_LEVELS
-    if debug is None:
-        level = LOG_LEVELS.get(configured, logging.INFO)
-    else:
-        level = logging.DEBUG if debug else logging.INFO
-    logger.setLevel(level)
     # Prevent propagation to root logger to avoid interfering with terminal I/O
     logger.propagate = False
 
@@ -80,9 +74,13 @@ def setup_logging(debug: bool | None = None, log_file: Path | None = None) -> No
             # This prevents any terminal interference from file operations
             pass
 
+    try:
+        logger.setLevel(parse_log_level(level))
+    except ValueError as e:
+        logger.setLevel(logging.INFO)
+        logger.warning(f"Invalid MGMT_LOG_LEVEL, using INFO: {e}")
+
     _initialized = True
-    if invalid:
-        logger.warning("Invalid MGMT_LOG_LEVEL; using INFO")
 
 
 class LogAdapter:

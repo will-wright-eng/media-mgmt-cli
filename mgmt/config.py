@@ -2,19 +2,18 @@ import logging
 import os
 import re
 from pathlib import Path
+from typing import Any
+
+from mgmt.log import parse_log_level
+
+CONFIG_PATH = "~/.config/mgmt/config"
 
 
-def load_dotenv(dotenv_path: Path, keys: set[str] | None = None) -> None:
-    """Load environment variables from a .env file.
-
-    This is a pure Python implementation that replaces python-dotenv.
-
-    Args:
-        dotenv_path: Path to the .env file
-        keys: If provided, load only these keys.
-    """
+def read_dotenv(dotenv_path: Path) -> dict[str, str]:
+    """Parse a .env file without modifying the environment."""
+    values: dict[str, str] = {}
     if not dotenv_path.exists():
-        return
+        return values
 
     with dotenv_path.open(encoding="utf-8") as f:
         for line in f:
@@ -36,9 +35,20 @@ def load_dotenv(dotenv_path: Path, keys: set[str] | None = None) -> None:
                 ):
                     value = value[1:-1]
 
-                # Only set if not already in environment (don't override existing env vars)
-                if (keys is None or key in keys) and key not in os.environ:
-                    os.environ[key] = value
+                values.setdefault(key, value)
+
+    return values
+
+
+def load_dotenv(dotenv_path: Path) -> None:
+    """Load a .env file into the environment, keeping variables already set."""
+    for key, value in read_dotenv(dotenv_path).items():
+        os.environ.setdefault(key, value)
+
+
+def get_log_level() -> str:
+    saved = read_dotenv(Path(CONFIG_PATH).expanduser())
+    return os.getenv("MGMT_LOG_LEVEL") or saved.get("MGMT_LOG_LEVEL") or "INFO"
 
 
 def set_key(dotenv_path: Path, key: str, value: str) -> None:
@@ -86,10 +96,10 @@ class Config:
                    Allows dependency injection for testing.
         """
         self.logger = logger or logging.getLogger(__name__)
-        self.path = Path("~/.config/mgmt").expanduser()
+        self.dotenv_path = Path(CONFIG_PATH).expanduser()
+        self.path = self.dotenv_path.parent
         self.path.mkdir(parents=True, exist_ok=True)
-        self.dotenv_path = self.path / "config"
-        self.keys_dict = {
+        self.keys_dict: dict[str, dict[str, Any]] = {
             "aws_bucket": {"name": "MGMT_BUCKET", "note": "storage bucket in aws"},
             "object_prefix": {
                 "name": "MGMT_OBJECT_PREFIX",
@@ -105,8 +115,9 @@ class Config:
             },
             "log_level": {
                 "name": "MGMT_LOG_LEVEL",
-                "note": "file logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)",
+                "note": "file logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL",
                 "default": "INFO",
+                "parse": parse_log_level,
             },
         }
         self.keys: list[str] = [
@@ -158,6 +169,6 @@ class Config:
 
     def write_env_vars(self, env_vars: dict[str, str]) -> None:
         """Write environment variables to the config file"""
-        with self.dotenv_path.open(mode="a") as f:
+        with self.dotenv_path.open(mode="w") as f:
             for key, value in env_vars.items():
                 f.write(f"{key}={value}\n")
