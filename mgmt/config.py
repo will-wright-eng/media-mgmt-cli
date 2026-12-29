@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from mgmt.log import parse_log_level
+from mgmt.log import LOG_LEVELS, parse_log_level
 
 CONFIG_PATH = "~/.config/mgmt/config"
 
@@ -115,7 +115,7 @@ class Config:
             },
             "log_level": {
                 "name": "MGMT_LOG_LEVEL",
-                "note": "file logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL",
+                "note": f"file logging level: {', '.join(LOG_LEVELS)}",
                 "default": "INFO",
                 "parse": parse_log_level,
             },

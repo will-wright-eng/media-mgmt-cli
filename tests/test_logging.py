@@ -6,13 +6,11 @@ from mgmt.config import get_log_level
 
 
 @pytest.fixture
-def config_file(tmp_path, monkeypatch, mocker):
+def config_file(tmp_path, mocker):
     path = tmp_path / "config"
     mocker.patch("mgmt.config.CONFIG_PATH", str(path))
     mocker.patch("mgmt.app.aws.get_bucket_list", return_value=["bucket"])
-    mocker.patch.dict("os.environ")
-    for key in ("BUCKET", "OBJECT_PREFIX", "LOCAL_DIR", "COMPLETED_DIR", "LOG_LEVEL"):
-        monkeypatch.delenv(f"MGMT_{key}", raising=False)
+    mocker.patch.dict("os.environ", clear=True)
     return path
 
 

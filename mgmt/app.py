@@ -3,6 +3,7 @@ import logging
 import re
 import sys
 import time
+from contextlib import suppress
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -443,23 +444,20 @@ def write_config(config: Config) -> None:
     echo("\n".join(aws.get_bucket_list()))
     echo()
     env_vars = {}
-    config_dict = config.configs
+    saved = config.configs or {}
 
     for val in config.keys_dict.values():
         key = val["name"]
 
         parse = val.get("parse", str)
-        res_default = (config_dict or {}).get(key) or val.get("default")
-        if res_default is not None:
-            try:
-                res_default = parse(res_default)
-            except ValueError:
-                res_default = val.get("default")
+        default = val.get("default")
+        if saved.get(key):
+            with suppress(ValueError):
+                default = parse(saved[key])
 
-        res = typer.prompt(
-            f"{key} ({val.get('note')})", type=parse, default=res_default
+        env_vars[key] = typer.prompt(
+            f"{key} ({val.get('note')})", type=parse, default=default
         )
-        env_vars[key] = res
 
     config.write_env_vars(env_vars)
     config.print_current_config()

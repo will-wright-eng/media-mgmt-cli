@@ -28,7 +28,7 @@ def get_log_file_path() -> Path:
     return log_dir / "mgmt.log"
 
 
-def setup_logging(level: str = "INFO", log_file: Path | None = None) -> None:
+def setup_logging(level: str, log_file: Path | None = None) -> None:
     """Initialize logging configuration. Should be called once at application startup.
 
     Args:
