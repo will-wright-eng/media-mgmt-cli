@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/will-wright-eng/media-mgmt-cli/compare/v0.13.0...v0.13.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* default file logging to INFO and make it configurable ([#193](https://github.com/will-wright-eng/media-mgmt-cli/issues/193)) ([3cbfc40](https://github.com/will-wright-eng/media-mgmt-cli/commit/3cbfc4065f88c41f17e55a742ec71545ccf3bbff))
+
 ## [0.13.0](https://github.com/will-wright-eng/media-mgmt-cli/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 
