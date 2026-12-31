@@ -3,7 +3,7 @@ import os
 import subprocess
 from pathlib import Path
 
-versions = ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+versions = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 suite = "tests"
 base = os.environ.get("BASE_SHA")
 if base and base != "0" * 40:
