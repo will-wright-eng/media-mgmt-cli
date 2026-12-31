@@ -206,25 +206,25 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "boto3", specifier = ">=1.26.54" },
-    { name = "botocore", extras = ["crt"], specifier = ">=1.29.54" },
-    { name = "rich", specifier = ">=13.3.5" },
-    { name = "typer", specifier = ">=0.9.0" },
+    { name = "boto3", specifier = "==1.45.5" },
+    { name = "botocore", extras = ["crt"], specifier = "==1.45.8" },
+    { name = "rich", specifier = "==15.0.0" },
+    { name = "typer", specifier = "==0.23.2" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", extras = ["s3"] },
-    { name = "codespell", specifier = ">=2.2.5,<3.0.0" },
-    { name = "prek", specifier = ">=0.6.2" },
-    { name = "pytest", specifier = ">=9.0.3,<10.0.0" },
-    { name = "pytest-mock", specifier = ">=3.10.0" },
-    { name = "ruff", specifier = ">=0.17.8" },
-    { name = "ty", specifier = ">=1.5.0" },
+    { name = "boto3-stubs", extras = ["s3"], specifier = "==1.45.8" },
+    { name = "codespell", specifier = "==2.4.3" },
+    { name = "prek", specifier = "==0.6.2" },
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pytest-mock", specifier = "==3.17.0" },
+    { name = "ruff", specifier = "==0.17.8" },
+    { name = "ty", specifier = "==1.5.0" },
 ]
 test = [
-    { name = "pytest", specifier = ">=9.0.3,<10.0.0" },
-    { name = "pytest-mock", specifier = ">=3.10.0" },
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pytest-mock", specifier = "==3.17.0" },
 ]
 
 [[package]]
