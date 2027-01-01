@@ -16,6 +16,12 @@ repos:
       args: [--config, .markdownlint.jsonc]
       exclude: ^CHANGELOG[.]md$
 
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: d0bc12378d4f1619265f64726c5726f2c072a7ed  # frozen: v1.16.0
+    hooks:
+    - id: zizmor
+      args: [--min-severity=low]
+
   - repo: local
     hooks:
       - id: ruff
